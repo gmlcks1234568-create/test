@@ -1,1 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>자바스크립트 오목 게임</title>
+    <style>
+        body { display: flex; flex-direction: column; align-items: center; background-color: #f0f0f0; }
+        canvas { background-color: #e3a345; box-shadow: 0 0 20px rgba(0,0,0,0.3); cursor: pointer; }
+        .status { margin: 20px; font-size: 24px; font-weight: bold; font-family: sans-serif; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="status" id="status">흑차례 (Black)</div>
+    <canvas id="board" width="600" height="600"></canvas>
+    <br>
+    <button onclick="location.reload()">게임 재시작</button>
 
+    <script>
+        const canvas = document.getElementById('board');
+        const ctx = canvas.getContext('2d');
+        const statusDisplay = document.getElementById('status');
+        
+        const size = 15; // 15x15 판
+        const padding = 40; // 여백
+        const cellSize = (canvas.width - padding * 2) / (size - 1);
+        let board = Array.from(Array(size), () => Array(size).fill(0)); // 0: 빈칸, 1: 흑, 2: 백
+        let turn = 1; // 1: 흑, 2: 백
+        let gameOver = false;
+
+        // 1. 바둑판 그리기
+        function drawBoard() {
+            ctx.strokeStyle = "#000";
+            for (let i = 0; i < size; i++) {
+                // 가로줄
+                ctx.beginPath();
+                ctx.moveTo(padding, padding + i * cellSize);
+                ctx.lineTo(canvas.width - padding, padding + i * cellSize);
+                ctx.stroke();
+                // 세로줄
+                ctx.beginPath();
+                ctx.moveTo(padding + i * cellSize, padding);
+                ctx.lineTo(padding + i * cellSize, canvas.height - padding);
+                ctx.stroke();
+            }
+        }
+
+        // 2. 돌 그리기
+        function drawStone(row, col, color) {
+            ctx.beginPath();
+            ctx.arc(padding + col * cellSize, padding + row * cellSize, cellSize / 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = color === 1 ? "black" : "white";
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        // 3. 승리 체크 로직 (자바에서 배운 논리 적용)
+        function checkWin(r, c) {
+            const directions = [[0,1], [1,0], [1,1], [1,-1]]; // 가로, 세로, 대각선2
+            for (let [dr, dc] of directions) {
+                let count = 1;
+                // 정방향 체크
+                let nr = r + dr, nc = c + dc;
+                while(nr >=0 && nr < size && nc >=0 && nc < size && board[nr][nc] === turn) {
+                    count++; nr += dr; nc += dc;
+                }
+                // 역방향 체크
+                nr = r - dr; nc = c - dc;
+                while(nr >=0 && nr < size && nc >=0 && nc < size && board[nr][nc] === turn) {
+                    count++; nr -= dr; nc -= dc;
+                }
+                if (count >= 5) return true;
+            }
+            return false;
+        }
+
+        // 4. 클릭 이벤트 처리
+        canvas.addEventListener('click', (e) => {
+            if (gameOver) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left - padding;
+            const y = e.clientY - rect.top - padding;
+            
+            const col = Math.round(x / cellSize);
+            const row = Math.round(y / cellSize);
+
+            if (row >= 0 && row < size && col >= 0 && col < size && board[row][col] === 0) {
+                board[row][col] = turn;
+                drawStone(row, col, turn);
+
+                if (checkWin(row, col)) {
+                    statusDisplay.innerText = (turn === 1 ? "흑" : "백") + " 승리!!!";
+                    gameOver = true;
+                } else {
+                    turn = turn === 1 ? 2 : 1;
+                    statusDisplay.innerText = (turn === 1 ? "흑" : "백") + " 차례";
+                }
+            }
+        });
+
+        drawBoard();
+    </script>
+</body>
+</html>
